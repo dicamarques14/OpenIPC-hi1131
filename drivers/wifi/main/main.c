@@ -883,7 +883,8 @@ oal_int32  hi1102_host_main_init(oal_void)
     if (OAL_SUCC != l_return)
     {
         OAL_IO_PRINT("Hi1102_host_main_init: host_module_init return error code: %d", l_return);
-        return l_return;
+        /* The kernel takes a positive value for success and keeps the module */
+        return (l_return > 0) ? -OAL_EFAIL : l_return;
     }
 
 #ifdef _PRE_WLAN_FEATURE_ARP_OFFLOAD

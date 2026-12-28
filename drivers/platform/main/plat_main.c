@@ -62,6 +62,12 @@ extern void chr_miscdevs_exit(void);
 
 
 #if (_PRE_OS_VERSION_LINUX == _PRE_OS_VERSION)
+#if defined(HI1131_BOARD_HI3518EV200)
+int isAsic(void)
+{
+    return get_board_info()->is_asic;
+}
+#else
 extern BOARD_INFO g_board_info;
 int isAsic(void)
 {
@@ -74,6 +80,7 @@ int isAsic(void)
         return VERSION_FPGA;
     }
 }
+#endif
 
 EXPORT_SYMBOL_GPL(isAsic);
 #else
@@ -123,7 +130,6 @@ oal_int32  plat_init(oal_void)
 #if (_PRE_OS_VERSION_LINUX == _PRE_OS_VERSION)
 #ifdef HI110X_DRV_VERSION
     OAL_IO_PRINT("HI110X_DRV_VERSION: %s\r\n", HI110X_DRV_VERSION);
-    OAL_IO_PRINT("HI110X_DRV compileTime: %s, %s\r\n", __DATE__,__TIME__);
 #endif
 
 #ifdef _PRE_CONFIG_USE_DTS    
@@ -304,7 +310,8 @@ plat_exception_rst_init_fail:
 customize_init_failed:
 #endif
 
-    return l_return;
+    /* The kernel takes a positive value for success and keeps the module */
+    return (l_return > 0) ? -OAL_EFAIL : l_return;
 }
 
 /*****************************************************************************

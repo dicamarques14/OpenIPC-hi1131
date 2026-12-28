@@ -916,7 +916,6 @@ oal_int32  oam_main_init(oal_void)
     if (OAL_SUCC != ul_rslt)
     {
         OAL_IO_PRINT("oam_main_init call oam_set_file_path fail %d\n",ul_rslt);
-        OAL_BUG_ON(1);
         return -OAL_EFAIL;
     }
 
@@ -925,7 +924,6 @@ oal_int32  oam_main_init(oal_void)
     if (OAL_SUCC != ul_rslt)
     {
         OAL_IO_PRINT("oam_main_init call oam_set_output_type fail %d\n",ul_rslt);
-        OAL_BUG_ON(1);
         return -OAL_EFAIL;
     }
 
@@ -934,7 +932,6 @@ oal_int32  oam_main_init(oal_void)
     if (OAL_SUCC != ul_rslt)
     {
         OAL_IO_PRINT("oam_main_init call oam_log_init fail %d\n",ul_rslt);
-        OAL_BUG_ON(1);
         return -OAL_EFAIL;
     }
 
@@ -943,7 +940,6 @@ oal_int32  oam_main_init(oal_void)
     if (OAL_SUCC != ul_rslt)
     {
         OAL_IO_PRINT("oam_main_init call oam_event_init fail %d\n",ul_rslt);
-        OAL_BUG_ON(1);
         return -OAL_EFAIL;
     }
 
@@ -956,7 +952,6 @@ oal_int32  oam_main_init(oal_void)
     if (OAL_SUCC != ul_rslt)
     {
         OAL_IO_PRINT("oam_main_init call oam_profiling_init fail %d\n",ul_rslt);
-        OAL_BUG_ON(1);
         return -OAL_EFAIL;
     }
 #endif

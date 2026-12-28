@@ -81,6 +81,13 @@ extern "C" {
 #include <linux/kernel_stat.h>
 #include <asm/cputime.h>
 
+#if (LINUX_VERSION_CODE >= KERNEL_VERSION(4,7,0))
+/* enum ieee80211_band was replaced by enum nl80211_band */
+#define ieee80211_band          nl80211_band
+#define IEEE80211_BAND_2GHZ     NL80211_BAND_2GHZ
+#define IEEE80211_BAND_5GHZ     NL80211_BAND_5GHZ
+#endif
+
 /*****************************************************************************
   2 宏定义
 *****************************************************************************/
@@ -255,8 +262,13 @@ typedef iw_handler                                  oal_iw_handler;
 #define OAL_INET_ECN_MASK       INET_ECN_MASK
 
 /* 提取vlan信息 */
+#if (LINUX_VERSION_CODE >= KERNEL_VERSION(4,0,0))
+#define oal_vlan_tx_tag_present(_skb)   skb_vlan_tag_present(_skb)
+#define oal_vlan_tx_tag_get(_skb)       skb_vlan_tag_get(_skb)
+#else
 #define oal_vlan_tx_tag_present(_skb)   vlan_tx_tag_present(_skb)
 #define oal_vlan_tx_tag_get(_skb)       vlan_tx_tag_get(_skb)
+#endif
 
 /* vlan宏定义 */
 #define OAL_VLAN_VID_MASK       VLAN_VID_MASK       /* VLAN Identifier */
@@ -2898,7 +2910,7 @@ OAL_STATIC OAL_INLINE oal_sock_stru* oal_netlink_kernel_create(
 {
 #if (LINUX_VERSION_CODE >= KERNEL_VERSION(3,10,44))
     // host evn android 4.4 netlink_kernel_create API is changed
-    struct netlink_kernel_cfg cfg;
+    struct netlink_kernel_cfg cfg = {0};
     cfg.groups = 0;
     cfg.input = input;
     cfg.cb_mutex = NULL;

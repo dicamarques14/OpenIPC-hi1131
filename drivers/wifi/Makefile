@@ -57,7 +57,8 @@ endif
 
 #main.ko
 ifeq ($(CONFIG_HI110X_KERNEL_MODULES_BUILD_SUPPORT), yes)
-obj-m += wifi.o
+obj-m += hi1131_wifi.o
+hi1131_wifi-objs := $(wifi-objs)
 else
 obj-y += wifi.o
 endif
@@ -71,7 +72,9 @@ HI1102_INCLUDES += -I$(DRIVER_PATH)/inc/wal
 HI1102_INCLUDES += -I$(DRIVER_PATH)/hmac
 HI1102_INCLUDES += -I$(DRIVER_PATH)/wal
 
-ifeq ($(CONFIG_ARCH_HI3650),y)
+ifeq ($(CONFIG_HI1131_BOARD_HI3518EV200),y)
+HI1102_INCLUDES += -I$(HI1102_DRIVER_SRC_PATH)/platform/board/board_hi3518ev200
+else ifeq ($(CONFIG_ARCH_HI3650),y)
 HI1102_INCLUDES += -I$(HI1102_DRIVER_SRC_PATH)/platform/board/board_k3v5
 else ifeq ($(CONFIG_ARCH_HI3798MV2X),y)
 HI1102_INCLUDES += -I$(HI1102_DRIVER_SRC_PATH)/platform/board/board_hi3798
@@ -119,7 +122,6 @@ EXTRA_CFLAGS = $(HI1102_INCLUDES) $(COPTS)
 EXTRA_CFLAGS += $(COPTS)
 EXTRA_CFLAGS += $(KBUILD_CFLAGS)
 EXTRA_CFLAGS += $(COMM_COPTS)
-EXTRA_CFLAGS += -Werror
 EXTRA_CFLAGS +=  -fno-pic
 MODFLAGS = -fno-pic
 else

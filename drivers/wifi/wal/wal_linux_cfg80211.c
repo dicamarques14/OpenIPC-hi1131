@@ -758,7 +758,7 @@ oal_uint32 wal_parse_wmm_ie(oal_net_device_stru *pst_dev,
     oal_uint32               ul_ret = OAL_SUCC;
 
 #ifdef _PRE_WLAN_FEATURE_UAPSD
-    oal_uint8    uc_uapsd = OAL_TRUE;
+    oal_uint32   ul_uapsd = OAL_TRUE;
     wal_msg_write_stru    st_write_msg;
 #endif
 
@@ -779,7 +779,7 @@ oal_uint32 wal_parse_wmm_ie(oal_net_device_stru *pst_dev,
         if(OAL_FALSE == wal_find_wmm_uapsd(pst_beacon_info->tail, pst_beacon_info->tail_len))
         {
         /* 对应UAPSD 关*/
-            uc_uapsd = OAL_FALSE;
+            ul_uapsd = OAL_FALSE;
             OAM_WARNING_LOG0(pst_mac_vap->uc_vap_id, OAM_SF_CFG, "{wal_parse_wmm_ie::uapsd is disabled!!}");
         }
 
@@ -788,9 +788,9 @@ oal_uint32 wal_parse_wmm_ie(oal_net_device_stru *pst_dev,
 
         /* 填写 msg 消息体 */
  #if (_PRE_PRODUCT_ID == _PRE_PRODUCT_ID_HI1131C_HOST)
-        uc_uapsd = OAL_FALSE;
+        ul_uapsd = OAL_FALSE;
  #endif
-        oal_memcopy(st_write_msg.auc_value, &uc_uapsd, OAL_SIZEOF(oal_uint32));
+        oal_memcopy(st_write_msg.auc_value, &ul_uapsd, OAL_SIZEOF(oal_uint32));
 
         /* 发送消息 */
         ul_ret = (oal_uint32)wal_send_cfg_event(pst_dev,
@@ -4407,7 +4407,14 @@ OAL_STATIC oal_void  wal_cfg80211_print_sched_scan_req_info(oal_cfg80211_sched_s
 
     /* 打印基本参数 */
 /* HI1131C modify begin */
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 18, 0))
+#if (LINUX_VERSION_CODE >= KERNEL_VERSION(4, 4, 0))
+    /* interval was replaced by scan_plans (at least one entry, in seconds) */
+    OAM_WARNING_LOG4(0, OAM_SF_SCAN,"wal_cfg80211_print_sched_scan_req_info::channels[%d],interval[%d]ms,flags[%d],rssi_thold[%d]",
+                pst_request->n_channels,
+                pst_request->scan_plans[0].interval * 1000,
+                pst_request->flags,
+                pst_request->min_rssi_thold);
+#elif (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 18, 0))
     OAM_WARNING_LOG4(0, OAM_SF_SCAN,"wal_cfg80211_print_sched_scan_req_info::channels[%d],interval[%d]ms,flags[%d],rssi_thold[%d]",
                 pst_request->n_channels,
                 pst_request->interval,
@@ -4915,6 +4922,9 @@ OAL_STATIC oal_int32 wal_cfg80211_del_station(oal_wiphy_stru        *pst_wiphy,
     oal_int32                     int_user_count_fail = 0;
     oal_int32                     uint_ret            = OAL_FAIL;
     oal_uint8                     auc_mac_boardcast[OAL_MAC_ADDR_LEN];
+#if (LINUX_VERSION_CODE >= KERNEL_VERSION(4, 1, 0))
+    const oal_uint8              *puc_mac             = params->mac;
+#endif
 
     if (OAL_PTR_NULL == pst_wiphy || OAL_PTR_NULL == pst_dev)
     {
@@ -5133,6 +5143,18 @@ OAL_STATIC oal_int32 wal_cfg80211_get_station(oal_wiphy_stru        *pst_wiphy,
 }
 #elif  (_PRE_PRODUCT_ID == _PRE_PRODUCT_ID_HI1131C_HOST)
 #define QUERY_STATION_INFO_TIME  (5 * OAL_TIME_HZ)
+#if (LINUX_VERSION_CODE >= KERNEL_VERSION(4, 0, 0))
+/* station_info.filled uses the nl80211 attribute numbers since 4.0 */
+#define STATION_INFO_SIGNAL        BIT(NL80211_STA_INFO_SIGNAL)
+#define STATION_INFO_RX_PACKETS    BIT(NL80211_STA_INFO_RX_PACKETS)
+#define STATION_INFO_TX_PACKETS    BIT(NL80211_STA_INFO_TX_PACKETS)
+#define STATION_INFO_RX_BYTES      BIT(NL80211_STA_INFO_RX_BYTES)
+#define STATION_INFO_TX_BYTES      BIT(NL80211_STA_INFO_TX_BYTES)
+#define STATION_INFO_TX_RETRIES    BIT(NL80211_STA_INFO_TX_RETRIES)
+#define STATION_INFO_TX_FAILED     BIT(NL80211_STA_INFO_TX_FAILED)
+#define STATION_INFO_RX_DROP_MISC  BIT(NL80211_STA_INFO_RX_DROP_MISC)
+#define STATION_INFO_TX_BITRATE    BIT(NL80211_STA_INFO_TX_BITRATE)
+#endif
 /*****************************************************************************
  函 数 名  : wal_cfg80211_fill_station_info
  功能描述  : station_info结构赋值
@@ -5578,6 +5600,9 @@ oal_void wal_cfg80211_unregister_netdev(oal_net_device_stru *pst_net_dev)
 *****************************************************************************/
 OAL_STATIC oal_wireless_dev_stru * wal_cfg80211_add_virtual_intf(oal_wiphy_stru     *pst_wiphy,
                                                                 const char          *puc_name,
+#if (LINUX_VERSION_CODE >= KERNEL_VERSION(4, 1, 0))
+                                                                unsigned char        uc_name_assign_type,
+#endif
                                                                 enum nl80211_iftype  en_type,
                                                                 oal_uint32          *pul_flags,
                                                                 oal_vif_params_stru *pst_params)

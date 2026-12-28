@@ -1192,6 +1192,12 @@ oal_uint32  hmac_amsdu_notify(hmac_vap_stru *pst_vap, hmac_user_stru *pst_user, 
     /* 获取cb中的tid信息 */
     uc_tid_no    = pst_tx_ctl->uc_tid;
 
+    /* The check further down comes after the array and its lock were used */
+    if (OAL_UNLIKELY(uc_tid_no >= WLAN_WME_MAX_TID_NUM))
+    {
+        return HMAC_TX_PASS;
+    }
+
     pst_amsdu    = &(pst_user->ast_hmac_amsdu[uc_tid_no]);
     oal_spin_lock_bh(&pst_amsdu->st_amsdu_lock);
 

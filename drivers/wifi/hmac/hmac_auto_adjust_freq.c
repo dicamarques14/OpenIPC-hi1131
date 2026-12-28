@@ -447,7 +447,7 @@ oal_bool_enum_uint8 hmac_set_ddr_freq_raw(oal_uint8 uc_freq_type, oal_uint32 ul_
     set_fs(old_fs);
 #else
 /* HI1131C modify begin */
-#if defined(CONFIG_ARCH_HI3798MV2X)
+#if defined(CONFIG_ARCH_HI3798MV2X) || defined(HI1131_BOARD_HI3518EV200)
     /*HI3798MV2X don't support android lower power*/
 #else
     pm_qos_update_request(g_pst_wifi_auto_ddr, ul_freq_value);
@@ -648,7 +648,7 @@ oal_void hmac_wifi_auto_ddr_init(oal_void)
     }
     g_pst_wifi_auto_ddr->pm_qos_class = 0;
 /* HI1131C modify begin */
-#if defined(CONFIG_ARCH_HI3798MV2X)
+#if defined(CONFIG_ARCH_HI3798MV2X) || defined(HI1131_BOARD_HI3518EV200)
     /*HI3798MV2X don't support android lower power*/
 #else
     pm_qos_add_request(g_pst_wifi_auto_ddr, PM_QOS_MEMORY_THROUGHPUT,
@@ -660,7 +660,7 @@ oal_void hmac_wifi_auto_ddr_init(oal_void)
 oal_void hmac_wifi_auto_ddr_exit(oal_void)
 {
     /* HI1131C modify begin */
-#if defined(CONFIG_ARCH_HI3798MV2X)
+#if defined(CONFIG_ARCH_HI3798MV2X) || defined(HI1131_BOARD_HI3518EV200)
         /*HI3798MV2X don't support android lower power*/
 #else
     pm_qos_remove_request(g_pst_wifi_auto_ddr);

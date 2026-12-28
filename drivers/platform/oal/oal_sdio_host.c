@@ -126,6 +126,15 @@ oal_void oal_sdio_detectcard_to_core(oal_int32 val)
     dw_mci_sdio_card_detect_change();
 #elif defined(CONFIG_ARCH_HI3798MV2X)
     himciv200_sdio_card_detect_change();
+#elif defined(HI1131_BOARD_HI3518EV200)
+    if (val)
+    {
+        board_sdio_card_detect_change();
+    }
+    else
+    {
+        board_sdio_card_remove();
+    }
 #else
     himci_sdio_card_detect_change();
 #endif
@@ -1198,13 +1207,14 @@ OAL_STATIC oal_int32 oal_gpio_rxdata_thread(oal_void *data)
 #endif
             /* start to read GPIO interrupt */
             oal_sdio_rx_transfer_lock(hi_sdio);
+            func = hi_sdio->func;
             sdio_claim_host(func);
             ret = oal_sdio_do_isr(hi_sdio);
             if (OAL_UNLIKELY(ret))
             {
                 oal_exception_submit(TRANS_FAIL);
             }
-            sdio_release_host(hi_sdio->func);
+            sdio_release_host(func);
             oal_sdio_rx_transfer_unlock(hi_sdio);
 #ifdef COFNIG_TEST_SDIO_INT_LOSS
         }
@@ -1380,7 +1390,12 @@ oal_int32 oal_register_gpio_intr(struct oal_sdio *hi_sdio)
 #endif
 
 #if (_PRE_OS_VERSION_LINUX == _PRE_OS_VERSION)
+#if (LINUX_VERSION_CODE >= KERNEL_VERSION(4,1,0))
+   /* IRQF_DISABLED is gone: handlers always run with interrupts off */
+   ret = oal_request_irq(wlan_irq, wlan_gpio_irq, IRQF_NO_SUSPEND | IRQF_TRIGGER_RISING, "wifi_gpio_intr", hi_sdio);
+#else
    ret = oal_request_irq(wlan_irq, wlan_gpio_irq, IRQF_NO_SUSPEND | IRQF_TRIGGER_RISING | IRQF_DISABLED, "wifi_gpio_intr", hi_sdio);
+#endif
 #elif (_PRE_OS_VERSION_LITEOS == _PRE_OS_VERSION)
    ret = request_irq(wlan_irq, wlan_gpio_data_irq, 0, "wifi_gpio_data_intr", hi_sdio);
 #endif
@@ -1889,6 +1904,18 @@ struct oal_sdio* oal_sdio_alloc(struct sdio_func *func)
         return NULL;
     }
 
+#if (_PRE_OS_VERSION_LINUX == _PRE_OS_VERSION)
+    /*
+     * Many users dereference hi_sdio->func without a NULL check, also after
+     * the card is gone. Hold a reference to it until the next card replaces
+     * it or the module goes, so that they get an I/O error, not freed memory.
+     */
+    get_device(&func->dev);
+    if (NULL != hi_sdio->func)
+    {
+        put_device(&hi_sdio->func->dev);
+    }
+#endif
     hi_sdio->func           = func;
     /*
     hi_sdio->sdio_align_buff = oal_memalloc(HISDIO_BLOCK_SIZE);
@@ -2109,7 +2136,7 @@ oal_void oal_sdio_wakelocks_release_detect(struct oal_sdio *pst_hi_sdio)
     OAL_BUG_ON(!pst_hi_sdio);
     if (oal_sdio_wakelock_active(pst_hi_sdio))
     {
-#if (_PRE_OS_VERSION_LINUX == _PRE_OS_VERSION)
+#if (_PRE_OS_VERSION_LINUX == _PRE_OS_VERSION) && defined(CONFIG_HAS_WAKELOCK)
         OAL_IO_PRINT("[E]We still hold %s   %lu wake locks, Now release all",
                     pst_hi_sdio->st_sdio_wakelock.st_wakelock.ws.name,
                     pst_hi_sdio->st_sdio_wakelock.lock_count);
@@ -3051,8 +3078,9 @@ failed_sdio_reg:
 oal_void oal_sdio_func_remove(struct oal_sdio* hi_sdio)
 {
     sdio_unregister_driver(&oal_sdio_driver);
-    oal_sdio_detectcard_to_core(0);
+    /* Off first: the mmc core keeps a card that still answers it */
     hi_wlan_power_set(0);
+    oal_sdio_detectcard_to_core(0);
 }
 
 oal_void oal_sdio_credit_info_init(struct oal_sdio* hi_sdio)
@@ -3179,6 +3207,8 @@ failed_sdio_extend_alloc:
     oal_free(hi_sdio->rx_reserved_buff);
 failed_rx_reserved_buff_alloc:
     oal_free(hi_sdio);
+    _hi_sdio_ = NULL;
+    hi_sdio_debug = NULL;
 #if (_PRE_OS_VERSION_LINUX == _PRE_OS_VERSION)
     CHR_EXCEPTION(CHR_WIFI_DRV(CHR_WIFI_DRV_EVENT_PLAT, CHR_PLAT_DRV_ERROR_SDIO_INIT));
 #endif
@@ -3198,11 +3228,15 @@ oal_void  oal_sdio_exit_module(struct oal_sdio* hi_sdio)
     oal_free(hi_sdio->scatt_info[SDIO_READ].sglist);
     oal_free(hi_sdio->sdio_extend);
     oal_free(hi_sdio->rx_reserved_buff);
+#if (_PRE_OS_VERSION_LINUX == _PRE_OS_VERSION)
+    if (NULL != hi_sdio->func)
+    {
+        put_device(&hi_sdio->func->dev);
+    }
+#endif
     oal_free(hi_sdio);
     _hi_sdio_ = NULL;
-#ifdef CONFIG_SDIO_DEBUG
     hi_sdio_debug = NULL;
-#endif
 }
 oal_module_symbol(oal_sdio_exit_module);
 

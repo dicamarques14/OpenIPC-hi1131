@@ -69,13 +69,20 @@
 #elif defined(CONFIG_ARCH_HI3650)
 #define WIFI_CFG_PATH                 "/system/vendor/firmware/wifi_cfg"
 #define RAM_CHECK_CFG_PATH            "/system/vendor/firmware/ram_reg_test_cfg"
+#elif defined(HI1131_BOARD_HI3518EV200)
+#define WIFI_CFG_PATH                 "/lib/firmware/hi1131/wifi_cfg"
+#define RAM_CHECK_CFG_PATH            "/lib/firmware/hi1131/ram_reg_test_cfg"
 #endif
 
 #define FILE_COUNT_PER_SEND           (1)
 #define MIN_FIRMWARE_FILE_TX_BUF_LEN  (4096)
 
 #define READ_MEG_TIMEOUT            (200)      /* 200ms */
+#if defined(HI1131_BOARD_HI3518EV200)
+#define READ_MEG_JUMP_TIMEOUT       (20000)    /* 20s, boot waits for it */
+#else
 #define READ_MEG_JUMP_TIMEOUT       (100000)   /* 100s */
+#endif
 
 #define FILE_CMD_WAIT_TIME_MIN      (5000)     /* 5000us */
 #define FILE_CMD_WAIT_TIME_MAX      (5100)     /* 5100us */

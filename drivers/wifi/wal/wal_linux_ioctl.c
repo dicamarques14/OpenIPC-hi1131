@@ -3755,6 +3755,72 @@ OAL_STATIC oal_uint32 hwifi_config_init_dts_cali(oal_net_device_stru *pst_cfg_ne
 }
 #endif /* #if (_PRE_PRODUCT_ID != _PRE_PRODUCT_ID_HI1131C_HOST) */
 
+#if (_PRE_PRODUCT_ID == _PRE_PRODUCT_ID_HI1131C_HOST)
+/*
+ * RW_asic_3516.bin calibrates the radio only after it has received the
+ * WLAN_CFGID_SET_CUS_DTS_CALI message. Without it every scan completes but no
+ * frame is received. The layouts and values below are those that the camera's
+ * original software sends to this firmware; they are not the larger structures
+ * of the hwifi_config_init_dts_cali() function above.
+ */
+#define HI1131C_CALI_2G_BAND_NUM    3
+#define HI1131C_CALI_REF_LEN        80  /* one 16-bit value per 2G band, rest 0 */
+#define HI1131C_CALI_LIMIT_LEN      24  /* 4 bytes per band, rest 0 */
+#define HI1131C_NVRAM_WORD_NUM      9
+
+OAL_STATIC oal_void hwifi_config_init_hi1131c_cali(oal_net_device_stru *pst_cfg_net_dev)
+{
+    OAL_STATIC OAL_CONST oal_uint8  auc_max_txpower[HI1131C_CALI_2G_BAND_NUM] = {0x8c, 0x8c, 0x8c};
+    OAL_STATIC OAL_CONST oal_uint8  auc_dbb_scale[HI1131C_CALI_2G_BAND_NUM]   = {0x68, 0x62, 0x62};
+    OAL_STATIC OAL_CONST oal_uint32 aul_nvram[HI1131C_NVRAM_WORD_NUM] =
+    {
+        0x9c9c9c9c, 0x6c6c6c6c, 0x666c6c6c, 0x57575757, 0x5c5c5757,
+        0x5a5a5a5a, 0x5d5d5a5a, 0x0000414f, 0x0000424b
+    };
+    wal_msg_write_stru  st_write_msg;
+    oal_uint8          *puc_limit;
+    oal_uint8           uc_band;
+    oal_int32           l_ret;
+
+    OAL_MEMZERO(&st_write_msg, OAL_SIZEOF(st_write_msg));
+    puc_limit = st_write_msg.auc_value + HI1131C_CALI_REF_LEN;
+    for (uc_band = 0; uc_band < HI1131C_CALI_2G_BAND_NUM; uc_band++)
+    {
+        /* power amplifier DC reference, little endian */
+        st_write_msg.auc_value[2 * uc_band] = 0x73;
+
+        puc_limit[4 * uc_band]     = uc_band;
+        puc_limit[4 * uc_band + 1] = auc_max_txpower[uc_band];
+        puc_limit[4 * uc_band + 2] = auc_dbb_scale[uc_band];
+    }
+    WAL_WRITE_MSG_HDR_INIT(&st_write_msg, WLAN_CFGID_SET_CUS_DTS_CALI, HI1131C_CALI_REF_LEN + HI1131C_CALI_LIMIT_LEN);
+    l_ret = wal_send_cfg_event(pst_cfg_net_dev,
+                               WAL_MSG_TYPE_WRITE,
+                               WAL_MSG_WRITE_MSG_HDR_LENGTH + HI1131C_CALI_REF_LEN + HI1131C_CALI_LIMIT_LEN,
+                               (oal_uint8 *)&st_write_msg,
+                               OAL_FALSE,
+                               OAL_PTR_NULL);
+    if (OAL_UNLIKELY(OAL_SUCC != l_ret))
+    {
+        OAM_ERROR_LOG1(0, OAM_SF_ANY, "{hwifi_config_init_hi1131c_cali::calibration message failed[%d]!}\r\n", l_ret);
+    }
+
+    OAL_MEMZERO(&st_write_msg, OAL_SIZEOF(st_write_msg));
+    oal_memcopy(st_write_msg.auc_value, aul_nvram, OAL_SIZEOF(aul_nvram));
+    WAL_WRITE_MSG_HDR_INIT(&st_write_msg, WLAN_CFGID_SET_CUS_NVRAM_PARAM, OAL_SIZEOF(aul_nvram));
+    l_ret = wal_send_cfg_event(pst_cfg_net_dev,
+                               WAL_MSG_TYPE_WRITE,
+                               WAL_MSG_WRITE_MSG_HDR_LENGTH + OAL_SIZEOF(aul_nvram),
+                               (oal_uint8 *)&st_write_msg,
+                               OAL_FALSE,
+                               OAL_PTR_NULL);
+    if (OAL_UNLIKELY(OAL_SUCC != l_ret))
+    {
+        OAM_ERROR_LOG1(0, OAM_SF_ANY, "{hwifi_config_init_hi1131c_cali::nvram message failed[%d]!}\r\n", l_ret);
+    }
+}
+#endif /* #if (_PRE_PRODUCT_ID == _PRE_PRODUCT_ID_HI1131C_HOST) */
+
 /*****************************************************************************
  函 数 名  : hwifi_config_init_ini_Hisilicon
  功能描述  : 配置vap定制化
@@ -4039,6 +4105,8 @@ oal_int32 hwifi_config_init_ini(oal_net_device_stru *pst_net_dev)
                 hwifi_config_init_dts_main(pst_cfg_net_dev);
             }
             hwifi_config_init_nvram_main(pst_cfg_net_dev);
+#else
+            hwifi_config_init_hi1131c_cali(pst_cfg_net_dev);
 #endif
             hwifi_config_init_ini_main(pst_cfg_net_dev);
             g_uc_cfg_once_flag = OAL_TRUE;
@@ -4715,6 +4783,14 @@ OAL_STATIC oal_int32  _wal_netdev_set_mac_addr(oal_net_device_stru *pst_net_dev,
     oal_set_mac_addr((oal_uint8 *)(pst_net_dev->dev_addr), (oal_uint8 *)(pst_mac_addr->sa_data));
 
 #if (_PRE_PRODUCT_ID == _PRE_PRODUCT_ID_HI1131C_HOST)
+    /* No VAP before the first open: it takes the address from dev_addr then */
+    if (OAL_PTR_NULL == OAL_NET_DEV_PRIV(pst_net_dev))
+    {
+        return OAL_SUCC;
+    }
+#endif
+
+#if (_PRE_PRODUCT_ID == _PRE_PRODUCT_ID_HI1131C_HOST)
     /* 1131如果return则无法通过命令配置mac地址到寄存器 */
     //return OAL_SUCC;
 #endif
@@ -5354,6 +5430,11 @@ oal_int32 wal_net_device_ioctl(oal_net_device_stru *pst_net_dev, oal_ifreq_stru 
         {
             pst_tcp_params = (hmac_tcp_params_stru*)(puc_command + OAL_STRLEN(CMD_TCP_KEEPALIVE));
             OAM_WARNING_LOG1(0, OAM_SF_ANY, "wal_net_device_ioctl::TCP KEEPALIVE sess_id = %d",pst_tcp_params->ul_sess_id);
+            if((oal_uint32)st_priv_cmd.l_used_len > OAL_SIZEOF(payload))
+            {
+                oal_free(puc_command);
+                return -OAL_EINVAL;
+            }
             if(oal_copy_from_user(payload,pst_tcp_params->puc_tcp_payload,(oal_uint32)st_priv_cmd.l_used_len))
             {
                 oal_free(puc_command);

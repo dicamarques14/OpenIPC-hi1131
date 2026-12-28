@@ -22,6 +22,7 @@
   1 Include Head file
 *****************************************************************************/
 #include <linux/platform_device.h>
+#include <linux/miscdevice.h>
 #include <linux/gpio.h>
 #include "plat_debug.h"
 #include "plat_pm.h"

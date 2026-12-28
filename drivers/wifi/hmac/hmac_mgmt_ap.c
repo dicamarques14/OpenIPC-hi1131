@@ -2967,7 +2967,11 @@ OAL_STATIC oal_void  hmac_ap_up_rx_probe_req(hmac_vap_stru *pst_hmac_vap, oal_ne
 #endif /* _PRE_WLAN_FEATURE_5G */
     else
     {
+#if (LINUX_VERSION_CODE >= KERNEL_VERSION(4, 7, 0))
+        en_band = NUM_NL80211_BANDS;
+#else
         en_band = IEEE80211_NUM_BANDS;
+#endif
     }
     l_freq = oal_ieee80211_channel_to_frequency(pst_hmac_vap->st_vap_base_info.st_channel.uc_chan_number,
                                                 en_band);

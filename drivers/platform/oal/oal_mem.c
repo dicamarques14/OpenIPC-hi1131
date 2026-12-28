@@ -630,6 +630,36 @@ OAL_STATIC oal_uint32  oal_mem_get_total_bytes_in_pool(
     return OAL_SUCC;
 }
 
+/*
+ * One pool is about 320 KB, which kmalloc rounds up to a physically contiguous
+ * 512 KB block. A camera that has been streaming does not have one left. Only
+ * the CPU reads and writes the pools: the SDIO scatterlists are built from
+ * netbufs and from the buffers in struct oal_sdio, so vmalloc will do.
+ */
+#if (_PRE_OS_VERSION_LINUX == _PRE_OS_VERSION)
+#define OAL_MEM_POOL_KMALLOC_MAX    (4 * PAGE_SIZE)
+#endif
+
+OAL_STATIC oal_void *oal_mem_pool_block_alloc(oal_uint32 ul_size)
+{
+#if (_PRE_OS_VERSION_LINUX == _PRE_OS_VERSION)
+    if (ul_size > OAL_MEM_POOL_KMALLOC_MAX)
+    {
+        return oal_vmalloc(ul_size);
+    }
+#endif
+    return oal_memalloc(ul_size);
+}
+
+OAL_STATIC oal_void oal_mem_pool_block_free(oal_void *p_block)
+{
+#if (_PRE_OS_VERSION_LINUX == _PRE_OS_VERSION)
+    kvfree(p_block);
+#else
+    oal_free(p_block);
+#endif
+}
+
 /*****************************************************************************
  函 数 名  : oal_mem_release
  功能描述  : 恢复(释放)已经分配的内存
@@ -653,7 +683,7 @@ OAL_STATIC oal_void  oal_mem_release(oal_void)
     {
         if (OAL_PTR_NULL != g_pauc_pool_base_addr[ul_pool_id])
         {
-            oal_free((void *)g_pauc_pool_base_addr[ul_pool_id]);
+            oal_mem_pool_block_free((void *)g_pauc_pool_base_addr[ul_pool_id]);
 
             g_pauc_pool_base_addr[ul_pool_id] = OAL_PTR_NULL;
         }
@@ -1253,7 +1283,7 @@ oal_uint32  oal_mem_init_pool(oal_void)
             return ul_ret;
         }
 
-        puc_base_addr = (oal_uint8 *)oal_memalloc(ul_total_bytes + OAL_MEM_MAX_WORD_ALIGNMENT_BUFFER);
+        puc_base_addr = (oal_uint8 *)oal_mem_pool_block_alloc(ul_total_bytes + OAL_MEM_MAX_WORD_ALIGNMENT_BUFFER);
         if (OAL_PTR_NULL == puc_base_addr)
         {
             oal_mem_release();
@@ -1279,7 +1309,12 @@ oal_uint32  oal_mem_init_pool(oal_void)
 
     /* 创建sdt netbuf内存池 */
 #if (_PRE_OS_VERSION_LINUX == _PRE_OS_VERSION) || (_PRE_OS_VERSION_WIN32 == _PRE_OS_VERSION)    
-   return oal_mem_create_pool(OAL_MEM_POOL_ID_SDT_NETBUF, OAL_PTR_NULL);
+   ul_ret = oal_mem_create_pool(OAL_MEM_POOL_ID_SDT_NETBUF, OAL_PTR_NULL);
+   if (OAL_SUCC != ul_ret)
+   {
+       oal_mem_release();
+   }
+   return ul_ret;
 #elif (_PRE_OS_VERSION_LITEOS == _PRE_OS_VERSION) 
    return OAL_SUCC;
 #endif

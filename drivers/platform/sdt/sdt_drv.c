@@ -700,7 +700,9 @@ oal_int32  sdt_drv_main_init(oal_void)
     {
         OAL_IO_PRINT("sdt_drv_main_init::create netlink returns fail! l_nl_return_val--> \
                       %d\n", l_nl_return_val);
-        return -l_nl_return_val;
+        oal_free(g_st_sdt_drv_mng_entry.puc_data);
+        g_st_sdt_drv_mng_entry.puc_data = OAL_PTR_NULL;
+        return l_nl_return_val;
     }
 
     g_st_sdt_drv_mng_entry.oam_rx_workqueue = oal_create_singlethread_workqueue("oam_rx_queue");

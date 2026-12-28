@@ -665,7 +665,14 @@ oal_cfg80211_bss_stru *oal_cfg80211_inform_bss_frame(
 *****************************************************************************/
 oal_void  oal_cfg80211_scan_done(oal_cfg80211_scan_request_stru *pst_cfg80211_scan_request,oal_int8 c_aborted)
 {
+#if (_PRE_OS_VERSION_LINUX == _PRE_OS_VERSION) && (LINUX_VERSION_CODE >= KERNEL_VERSION(4,8,0))
+    struct cfg80211_scan_info st_scan_info = {0};
+
+    st_scan_info.aborted = !!c_aborted;
+    cfg80211_scan_done(pst_cfg80211_scan_request, &st_scan_info);
+#else
     return cfg80211_scan_done(pst_cfg80211_scan_request,c_aborted);
+#endif
 }
 
 
@@ -758,7 +765,11 @@ oal_uint32  oal_cfg80211_disconnected(
 {
 #if (LINUX_VERSION_CODE >= KERNEL_VERSION(2,6,34)) || (_PRE_OS_VERSION_LITEOS == _PRE_OS_VERSION)
 
+#if (_PRE_OS_VERSION_LINUX == _PRE_OS_VERSION) && (LINUX_VERSION_CODE >= KERNEL_VERSION(4,2,0))
+    cfg80211_disconnected(pst_net_device,us_reason, puc_ie, ul_ie_len, false, en_gfp);
+#else
     cfg80211_disconnected(pst_net_device,us_reason, puc_ie, ul_ie_len, en_gfp);
+#endif
 
     return OAL_SUCC;
 #else

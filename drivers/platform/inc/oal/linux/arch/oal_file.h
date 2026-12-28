@@ -30,6 +30,7 @@ extern "C" {
 /*****************************************************************************
   1 其他头文件包含
 *****************************************************************************/
+#include <linux/version.h>
 #include <linux/fs.h>
 #include "oal_mm.h"
 
@@ -227,7 +228,11 @@ OAL_STATIC OAL_INLINE oal_int32  oal_file_size(const oal_int8 *pc_path, oal_uint
         return OAL_ERR_CODE_PTR_NULL;
     }
 
+#if (LINUX_VERSION_CODE >= KERNEL_VERSION(3,19,0))
+    *pul_file_size = file_inode(p_file->fp)->i_size;
+#else
     *pul_file_size = p_file->fp->f_dentry->d_inode->i_size;
+#endif
 
     oal_file_close(p_file);
 

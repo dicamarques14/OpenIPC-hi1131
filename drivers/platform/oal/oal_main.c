@@ -86,9 +86,8 @@ oal_int32  ATTR_OAL_NO_FUNC_TRACE oal_main_init(oal_void)
     ul_rslt = oal_mem_init_pool();
     if (ul_rslt != OAL_SUCC)
     {
-        OAL_IO_PRINT("oal_main_init: oal_mem_init_pool return error code: %d", ul_rslt);
-        OAL_BUG_ON(1);
-        return -OAL_EFAIL;
+        OAL_IO_PRINT("oal_main_init: oal_mem_init_pool return error code: %d\n", ul_rslt);
+        goto failed_mem_init;
     }
 
 #if (_PRE_PRODUCT_ID_HI1151 == _PRE_PRODUCT_ID)
@@ -118,8 +117,7 @@ oal_int32  ATTR_OAL_NO_FUNC_TRACE oal_main_init(oal_void)
     if(OAL_SUCC != ul_rslt)
     {
          OAL_IO_PRINT("oal_pci_probe: oal_bus_inc_chip_num failed!\n");
-         OAL_BUG_ON(1);
-         return -OAL_EIO;
+         goto failed_bus_init;
     }
 #endif
 
@@ -133,7 +131,7 @@ oal_int32  ATTR_OAL_NO_FUNC_TRACE oal_main_init(oal_void)
     if (OAL_UNLIKELY(NULL ==hcc_module_init()))
     {
         OAL_IO_PRINT("[ERROR]hcc_module_init return err null\n");
-        return -OAL_EFAIL;
+        goto failed_hcc_init;
     }
 #endif
 
@@ -141,7 +139,7 @@ oal_int32  ATTR_OAL_NO_FUNC_TRACE oal_main_init(oal_void)
     if(OAL_UNLIKELY(OAL_SUCC != oal_softwdt_init()))
     {
         OAL_IO_PRINT("oal_softwdt_init init failed!\n");
-        return -OAL_EFAIL;
+        goto failed_softwdt_init;
     }
 #endif
 
@@ -149,11 +147,35 @@ oal_int32  ATTR_OAL_NO_FUNC_TRACE oal_main_init(oal_void)
     if(OAL_UNLIKELY(OAL_SUCC != oal_dft_init()))
     {
         OAL_IO_PRINT("oal_dft_init init failed!\n");
-        return -OAL_EFAIL;
+        goto failed_dft_init;
     }
 #endif
 
     return OAL_SUCC;
+
+    /* Everything done above has to go, or the next attempt to load fails */
+#ifdef _PRE_OAL_FEATURE_KEY_PROCESS_TRACE
+failed_dft_init:
+#ifdef _PRE_CONFIG_HISI_CONN_SOFTWDFT
+    oal_softwdt_exit();
+#endif
+#endif
+#ifdef _PRE_CONFIG_HISI_CONN_SOFTWDFT
+failed_softwdt_init:
+#endif
+#if (_PRE_PRODUCT_ID == _PRE_PRODUCT_ID_HI1131C_HOST)
+    hcc_module_exit(hcc_get_default_handler());
+failed_hcc_init:
+failed_bus_init:
+    oal_bus_init_chip_num();
+#endif
+failed_mem_init:
+    oal_mem_exit();
+#ifdef _PRE_CONFIG_CONN_HISI_SYSFS_SUPPORT
+    oal_conn_sysfs_root_boot_obj_exit();
+    oal_conn_sysfs_root_obj_exit();
+#endif
+    return -OAL_EFAIL;
 }
 
 /*****************************************************************************

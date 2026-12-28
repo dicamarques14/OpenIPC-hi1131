@@ -107,7 +107,7 @@ OAL_STATIC OAL_INLINE oal_uint8 a2x(const char c)
 {
     if (c >= '0' && c <= '9')
     {
-        return (oal_uint8)oal_atoi(&c);
+        return (oal_uint8)(c - '0');
     }
     if (c >= 'a' && c <= 'f')
     {

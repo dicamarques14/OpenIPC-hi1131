@@ -1023,12 +1023,18 @@ OAL_STATIC oal_void hmac_hisi_thread_init(oal_void)
 OAL_STATIC oal_void hmac_hisi_thread_exit(oal_void)
 {
 #if defined(_PRE_WLAN_TCP_OPT) && !defined(WIN32)
-    oal_kthread_stop(hcc_get_default_handler()->hcc_transer_info.hcc_transfer_thread);
-    hcc_get_default_handler()->hcc_transer_info.hcc_transfer_thread = NULL;
+    if (OAL_PTR_NULL != hcc_get_default_handler()->hcc_transer_info.hcc_transfer_thread)
+    {
+        oal_kthread_stop(hcc_get_default_handler()->hcc_transer_info.hcc_transfer_thread);
+        hcc_get_default_handler()->hcc_transer_info.hcc_transfer_thread = NULL;
+    }
 #endif
 
-    oal_kthread_stop(g_st_rxdata_thread.pst_rxdata_thread);
-    g_st_rxdata_thread.pst_rxdata_thread = NULL;
+    if (OAL_PTR_NULL != g_st_rxdata_thread.pst_rxdata_thread)
+    {
+        oal_kthread_stop(g_st_rxdata_thread.pst_rxdata_thread);
+        g_st_rxdata_thread.pst_rxdata_thread = NULL;
+    }
 }
 #endif
 /*****************************************************************************
@@ -1064,7 +1070,6 @@ oal_int32  hmac_main_init(oal_void)
     if(OAL_SUCC != hmac_param_check())
     {
         OAL_IO_PRINT("hmac_main_init:hmac_param_check failed!\n");
-        OAL_BUG_ON(1);
         return -OAL_EFAIL;
     }
 
@@ -1083,7 +1088,6 @@ oal_int32  hmac_main_init(oal_void)
     {
         OAL_IO_PRINT("hmac_main_init:en_init_state is error %d\n", en_init_state);
         frw_timer_delete_all_timer();
-        OAL_BUG_ON(1);
         return -OAL_EFAIL;
     }
 #ifdef _PRE_WLAN_FEATURE_AUTO_FREQ
@@ -1099,7 +1103,10 @@ oal_int32  hmac_main_init(oal_void)
     {
         OAL_IO_PRINT("hmac_main_init: mac_res_init return err code %d\n", ul_return);
         frw_timer_delete_all_timer();
-        OAL_BUG_ON(1);
+        hmac_hisi_thread_exit();
+#ifdef _PRE_WLAN_FEATURE_AUTO_FREQ
+        hmac_wifi_auto_freq_ctrl_deinit();
+#endif
         return -OAL_EFAIL;
     }
 #endif
@@ -1127,8 +1134,11 @@ oal_int32  hmac_main_init(oal_void)
             event_fsm_unregister();
             mac_res_exit();
             hmac_res_exit(&g_st_hmac_board);  /* 释放hmac res资源 */
-            OAL_BUG_ON(1);
-            return OAL_FAIL;
+            hmac_hisi_thread_exit();
+#ifdef _PRE_WLAN_FEATURE_AUTO_FREQ
+            hmac_wifi_auto_freq_ctrl_deinit();
+#endif
+            return -OAL_EFAIL;
         }
 #else
     	/* 抛事件给dmac */

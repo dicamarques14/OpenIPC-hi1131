@@ -28,6 +28,7 @@ extern "C" {
 /*****************************************************************************
   1 头文件包含
 *****************************************************************************/
+#include <linux/version.h>
 #include "oal_kernel_file.h"
 
 
@@ -97,11 +98,16 @@ loff_t oal_kernel_file_size(oal_file *pst_file)
     struct inode *pst_inode;
     loff_t        ul_fsize = 0;
 
+#if (LINUX_VERSION_CODE >= KERNEL_VERSION(3,19,0))
+    pst_inode = file_inode(pst_file);
+    ul_fsize = pst_inode->i_size;
+#else
     if(OAL_PTR_NULL != pst_file->f_dentry)
     {
         pst_inode = pst_file->f_dentry->d_inode;
         ul_fsize = pst_inode->i_size;
     }
+#endif
 
      return ul_fsize;
 }
@@ -232,6 +238,7 @@ oal_void oal_conn_sysfs_root_obj_exit(oal_void)
     if(NULL != g_conn_syfs_root_object)
     {
         kobject_del(g_conn_syfs_root_object);
+        kobject_put(g_conn_syfs_root_object);
         g_conn_syfs_root_object = NULL;
     }
 }
@@ -241,6 +248,7 @@ oal_void oal_conn_sysfs_root_boot_obj_exit(oal_void)
     if(NULL != g_conn_syfs_root_boot_object)
     {
         kobject_del(g_conn_syfs_root_boot_object);
+        kobject_put(g_conn_syfs_root_boot_object);
         g_conn_syfs_root_boot_object = NULL;
     }
 }

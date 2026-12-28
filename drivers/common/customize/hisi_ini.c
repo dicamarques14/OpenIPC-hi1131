@@ -81,6 +81,8 @@ int8 g_ini_file_path[INI_FILE_PATH_LEN] = {0};
     #else
             #define INI_FILE_PATH           "/system/vendor/firmware/cfg_hisi_1131_hi3798.ini"
     #endif
+#elif defined(HI1131_BOARD_HI3518EV200)
+    #define INI_FILE_PATH           "/lib/firmware/hi1131/hi1131.ini"
 #else
     #define INI_FILE_PATH           "/jffs0/etc/hisi_wifi/firmware/cfg_hisi_1131_hi3516.ini"
 #endif

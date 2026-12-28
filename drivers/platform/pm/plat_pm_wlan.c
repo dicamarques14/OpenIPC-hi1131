@@ -920,7 +920,9 @@ oal_uint wlan_pm_adjust_feq(void)
 #include <linux/platform_device.h>
 #include <linux/kobject.h>
 #include <linux/irq.h>
+#ifdef CONFIG_HAS_WAKELOCK
 #include <linux/wakelock.h>
+#endif
 #include <linux/mmc/sdio.h>
 #include <linux/mmc/host.h>
 #include <linux/mmc/card.h>

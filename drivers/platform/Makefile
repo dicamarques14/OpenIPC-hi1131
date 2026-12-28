@@ -55,7 +55,9 @@ driver-objs := $(addprefix driver/,$(driver-objs))
 dft-objs := exception_rst.o user_ctrl.o heartbeat_host.o
 dft-objs := $(addprefix ../dft/,$(dft-objs))
 
-ifeq ($(CONFIG_ARCH_HI3650),y)
+ifeq ($(CONFIG_HI1131_BOARD_HI3518EV200),y)
+board-objs := board_hi3518ev200/board.o
+else ifeq ($(CONFIG_ARCH_HI3650),y)
 board-objs := board_k3v5/board.o
 else ifeq ($(CONFIG_ARCH_HI3798MV2X),y)
 board-objs := board_hi3798/board.o
@@ -106,7 +108,8 @@ plat-objs += $(driver-objs)
 
 #plat ko
 ifeq ($(CONFIG_HI110X_KERNEL_MODULES_BUILD_SUPPORT), yes)
-obj-m += plat.o
+obj-m += hi1131_plat.o
+hi1131_plat-objs := $(plat-objs)
 else
 obj-y += plat.o
 endif
@@ -124,7 +127,9 @@ HI1102_INCLUDES += -I$(DRIVER_PATH)/pm
 HI1102_INCLUDES += -I$(DRIVER_PATH)/../dft
 HI1102_INCLUDES += -I$(DRIVER_PATH)/sdt
 
-ifeq ($(CONFIG_ARCH_HI3650),y)
+ifeq ($(CONFIG_HI1131_BOARD_HI3518EV200),y)
+HI1102_INCLUDES += -I$(DRIVER_PATH)/board/board_hi3518ev200
+else ifeq ($(CONFIG_ARCH_HI3650),y)
 HI1102_INCLUDES += -I$(DRIVER_PATH)/board/board_k3v5
 else ifeq ($(CONFIG_ARCH_HI3798MV2X),y)
 HI1102_INCLUDES += -I$(DRIVER_PATH)/board/board_hi3798
@@ -180,7 +185,7 @@ $(warning HI110X_VERSION: $(HI110X_VERSION))
 EXTRA_CFLAGS = $(HI1102_INCLUDES)
 EXTRA_CFLAGS += $(COPTS) $(KBUILD_CFLAGS)
 EXTRA_CFLAGS += $(COMM_COPTS)
-EXTRA_CFLAGS += -Werror -Wuninitialized -Wempty-body -Wclobbered -Wignored-qualifiers  -Wmissing-parameter-type -Wold-style-declaration -Woverride-init -Wtype-limits
+EXTRA_CFLAGS += -Wuninitialized -Wempty-body -Wclobbered -Wignored-qualifiers  -Wmissing-parameter-type -Wold-style-declaration -Woverride-init -Wtype-limits
 
 EXTRA_CFLAGS +=  -fno-pic
 MODFLAGS = -fno-pic

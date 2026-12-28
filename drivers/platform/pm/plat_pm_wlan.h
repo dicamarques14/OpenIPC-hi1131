@@ -247,7 +247,9 @@ extern oal_void wlan_device_mem_check_work(oal_work_stru *pst_worker);
 #if (_PRE_OS_VERSION_LINUX == _PRE_OS_VERSION)
 #include <linux/mutex.h>
 #include <linux/kernel.h>
+#ifdef CONFIG_HAS_WAKELOCK
 #include <linux/wakelock.h>
+#endif
 
 #include <linux/mmc/host.h>
 #include <linux/mmc/sdio_func.h>
@@ -259,7 +261,11 @@ extern oal_void wlan_device_mem_check_work(oal_work_stru *pst_worker);
 #include "oal_ext_if.h"
 
 
+#if defined(HI1131_BOARD_HI3518EV200)
+#define HOST_WAIT_BOTTOM_INIT_TIMEOUT   (20000)  /* ms, boot waits for it */
+#else
 #define HOST_WAIT_BOTTOM_INIT_TIMEOUT   (20000)
+#endif
 #define WLAN_WAKUP_MSG_WAIT_TIMEOUT     (5000)
 #define WLAN_SLEEP_MSG_WAIT_TIMEOUT     (50)
 #define WLAN_FORSLP_MSG_WAIT_TIMEOUT     (500) //suspend wait forceslp work
