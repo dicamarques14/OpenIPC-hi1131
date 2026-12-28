@@ -16,7 +16,7 @@ You need all three:
 
    and add `HI1131_OPENIPC_OVERRIDE_SRCDIR=/path/to/OpenIPC-hi1131` to the `local.mk` that Buildroot reads.
 
-2. **The chip firmware, `RW_asic_3516.bin`, which is not in this repository.** It belongs to HiSilicon and comes from the camera's factory firmware. Take it from a backup of your own camera and put it in `/lib/firmware/hi1131/` on the camera. The file that was tested is 161520 bytes, SHA256 `9be6e2ca3b9a774181be66ff85f0d072fd2891ff814c363595e5712ecc7cc457`. Without it, `wlan0` does not work. The `RW.bin` from the SDK starts on this board but receives nothing.
+2. **The chip firmware**, `firmware/RW_asic_3516.bin` in this repository (161520 bytes, SHA256 `9be6e2ca3b9a774181be66ff85f0d072fd2891ff814c363595e5712ecc7cc457`). The `hi1131-openipc` package installs it to `/lib/firmware/hi1131/`. The `RW.bin` from the SDK is not included, because it starts on this board but receives nothing.
 
 3. **The device setting and your network**, on the camera:
 
@@ -44,4 +44,5 @@ Loading the driver on a board without the UART2 power MCU will not power the chi
 
 - The first commit is the driver from the HiSTB SDK (`source/component/wifi/drv/sdio_hi1131c`, [mirror](https://github.com/JasonFreeLab/HiSTBLinuxV100R005C00SPC050)). The second commit is the port.
 - The modules declare `MODULE_LICENSE("GPL")`. The file headers carry a HiSilicon/Huawei copyright, and the SDK mirror has no licence file.
+- `firmware/RW_asic_3516.bin` is HiSilicon's binary, extracted from the factory firmware of the tested camera. It has no source and came with no licence. The GPL declaration above does not cover it.
 - The pins, the MCU messages and the calibration values were worked out from the camera's factory firmware.
