@@ -56,7 +56,7 @@ dft-objs := exception_rst.o user_ctrl.o heartbeat_host.o
 dft-objs := $(addprefix ../dft/,$(dft-objs))
 
 ifeq ($(CONFIG_HI1131_BOARD_HI3518EV200),y)
-board-objs := board_hi3518ev200/board.o
+board-objs := board_hi3518ev200/board.o board_hi3518ev200/mcu.o
 else ifeq ($(CONFIG_ARCH_HI3650),y)
 board-objs := board_k3v5/board.o
 else ifeq ($(CONFIG_ARCH_HI3798MV2X),y)

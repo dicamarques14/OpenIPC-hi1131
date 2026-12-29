@@ -23,6 +23,7 @@
 #include <linux/platform_device.h>
 
 #include "board.h"
+#include "mcu.h"
 
 #define PINMUX_PHYS             0x200f0000
 #define PINMUX_SIZE             0x900
@@ -52,23 +53,16 @@
                                  MMC_CAP_UHS_SDR50 | MMC_CAP_UHS_SDR104 | \
                                  MMC_CAP_UHS_DDR50)
 
-#define MCU_UART_NODE           "/soc/uart@200a0000"
 #define MCU_UART_PHYS           0x200a0000
 #define MCU_UART_BAUD           9600
 
-#define UART_DR                 0x00
-#define UART_FR                 0x18
-#define UART_FR_BUSY            (1 << 3)
-#define UART_FR_TXFF            (1 << 5)
 #define UART_IBRD               0x24
 #define UART_FBRD               0x28
 #define UART_LCRH               0x2c
 #define UART_LCRH_8N1_FIFO      0x70
 #define UART_CR                 0x30
-#define UART_CR_TX_ONLY         0x101
-#define UART_IMSC               0x38
+#define UART_CR_TX_RX           0x301
 
-#define MCU_FRAME_HEAD          0x7b
 #define MCU_CMD_READY           0xee
 #define MCU_CMD_WLAN_RST        0x88
 #define MCU_CMD_WLAN_POWER      0x8a
@@ -127,12 +121,17 @@ static int mcu_uart_wait(unsigned int mask)
     return 0;
 }
 
-/* 0x7B | total length | command | payload | NOT(XOR of all previous bytes) */
-static int mcu_send(unsigned char cmd, const unsigned char *payload, int len)
+void board_mcu_pins(void)
+{
+    board_mux(MUX_UART2_RXD, MUX_FUNC_UART2);
+    board_mux(MUX_UART2_TXD, MUX_FUNC_UART2);
+}
+
+int mcu_send(unsigned char cmd, const unsigned char *payload, int len)
 {
     unsigned char frame[8];
     unsigned char sum = 0;
-    int total = len + 4;
+    int total = len + MCU_FRAME_OVERHEAD;
     int ret = 0;
     int i;
 
@@ -151,8 +150,7 @@ static int mcu_send(unsigned char cmd, const unsigned char *payload, int len)
 
     mutex_lock(&g_mcu_lock);
     /* The sensor setup in load_hisilicon takes these two pins away */
-    board_mux(MUX_UART2_RXD, MUX_FUNC_UART2);
-    board_mux(MUX_UART2_TXD, MUX_FUNC_UART2);
+    board_mcu_pins();
     /* Separates the frames, and lets the line settle after the mux change */
     msleep(MCU_FRAME_GAP_MS);
 
@@ -231,7 +229,7 @@ static int mcu_uart_init(void)
     writel(div >> 6, g_uart + UART_IBRD);
     writel(div & 0x3f, g_uart + UART_FBRD);
     writel(UART_LCRH_8N1_FIFO, g_uart + UART_LCRH);
-    writel(UART_CR_TX_ONLY, g_uart + UART_CR);
+    writel(UART_CR_TX_RX, g_uart + UART_CR);
     return 0;
 
 err_disable:
@@ -449,6 +447,10 @@ int32 hi110x_board_init(void)
     g_board_info.wlan_irq = ret;
     g_board_info.is_asic = 1;
 
+    /* Before the ready request, whose answer tells what woke the board */
+    if (hi1131_mcu_init(g_uart))
+        pr_warn("hi1131: no button, battery and PIR reports from the MCU\n");
+
     /* What the stock firmware says to the MCU before anything else */
     mcu_send(MCU_CMD_READY, NULL, 0);
 
@@ -472,6 +474,7 @@ err_unmap:
 
 void hi110x_board_exit(void)
 {
+    hi1131_mcu_exit();
     board_mux(MUX_SDIO1_DETECT, MUX_FUNC_PARKED);
     gpio_free(BOARD_GPIO_DATA_INTR);
     gpio_free(BOARD_GPIO_HOST2DEV);

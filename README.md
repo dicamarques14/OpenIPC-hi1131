@@ -38,6 +38,24 @@ Tested on one camera: a Hi3518EV200 doorbell with an OV9732 sensor and 8 MB flas
 
 Not tested: range, long-term stability, access point mode, and any other board. The tested build had the driver source inside the firmware tree. A build that downloads it from here has not been made yet.
 
+## Button, battery and power
+
+The power MCU also reports the doorbell button and the battery. While the driver is loaded, `/sys/kernel/hi1131_mcu/` has:
+
+| File | Value |
+|---|---|
+| `button` | presses since the driver was loaded |
+| `battery_raw`, `battery_mv` | battery ADC value, and the same in millivolts by the factory firmware's scale |
+| `external_power` | 1 or 0 |
+| `wake_flags` | why the MCU started the camera |
+| `pir` | motion triggers |
+
+A value that the MCU has not sent yet reads as "No data available". All files support `poll()`.
+
+Tested on the camera: battery readings, without a battery connected. Not tested: `button`, because the test camera's button is broken, and `external_power`, `wake_flags` and `pir`, which have shown no data yet. The MCU probably reports motion only by waking the camera.
+
+## Limits
+
 Loading the driver on a board without the UART2 power MCU will not power the chip. Do not unload it with `rmmod` on a running camera; that is not safe yet.
 
 ## Source and licence
