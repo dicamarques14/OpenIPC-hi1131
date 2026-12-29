@@ -36,7 +36,7 @@ Tested on one camera: a Hi3518EV200 doorbell with an OV9732 sensor and 8 MB flas
 - Joins a WPA network at boot and gets an address by DHCP.
 - 100 of 100 pings answered. 5.9 Mbit/s from the camera and 14.3 Mbit/s to it, close to the access point.
 
-Not tested: range, long-term stability, access point mode, and any other board. The tested build had the driver source inside the firmware tree. A build that downloads it from here has not been made yet.
+Not tested: range, long-term stability, access point mode, and any other board.
 
 ## Button, battery and power
 
